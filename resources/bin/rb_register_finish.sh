@@ -34,7 +34,7 @@ if [ -f /etc/chef/role-once.json.default ]; then
 
   #touch /etc/force_create_topics
 
-  rm -f /etc/chef/role.json /etc/chef/role-once.json /etc/rb-id /etc/chef/client.rb /root/.chef/knife.rb
+  rm -f /etc/chef/role.json /etc/chef/role-once.json /etc/rb-id /etc/sensor_id /etc/chef/client.rb /root/.chef/knife.rb
 
   cp /etc/chef/role-once.json.default /etc/chef/role-once.json
   
@@ -76,13 +76,14 @@ if [ -f /etc/chef/role-once.json.default ]; then
     # chef-client -c /etc/chef/client.rb --once -s 5 -j /etc/chef/role-once.json
     chef-client -c /etc/chef/client.rb --once -s 5
 
-    sensor_id=$(head -n 1 /etc/rb-id 2>/dev/null)
+    # rb-common writes /etc/rb-id (proxy, ...); the ips and intrusion cookbooks write /etc/sensor_id
+    sensor_id=$(head -n 1 /etc/rb-id 2>/dev/null || head -n 1 /etc/sensor_id 2>/dev/null)
     counter=$(($counter +1))
     [ "x$sensor_id" == "x" ] && sensor_id=0
     [ $sensor_id -eq 0 -a $counter -lt 10 ] && sleep 10
   done
 
-  [ -f /etc/chef/role.json -a "x$sensor_id" != "x" ] && ret=0
+  [ -f /etc/chef/role.json -o "$sensor_id" -gt 0 ] && ret=0
   [ ! -f /etc/chef/role.json ] && cp /etc/chef/role.json.default /etc/chef/role.json
 
   #service zookeeper status &>/dev/null
