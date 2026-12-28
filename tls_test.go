@@ -12,6 +12,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -114,4 +116,25 @@ func TestInvalidFingerprint(t *testing.T) {
 			URL: "https://localhost", Hash: "hash", Cpus: 1, Memory: 1, DeviceType: 1, Fingerprint: text,
 		}))
 	}
+}
+
+func TestSaveCA(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status": "claimed", "cert": "c", "nodename": "n", "manager_ca": "A\nB\n"}`))
+	}))
+	defer server.Close()
+	client := NewAPIClient(APIClientConfig{URL: server.URL, Hash: "hash", Cpus: 1, Memory: 1, DeviceType: 1})
+	assert.NoError(t, client.Verify("uuid"))
+
+	path := filepath.Join(t.TempDir(), "trusted_certs", "ca.crt")
+	assert.NoError(t, saveCA(path, client.GetCA()))
+	content, err := os.ReadFile(path)
+	assert.NoError(t, err)
+	assert.Equal(t, "A\nB\n", string(content))
+
+	// Older manager: the CA of the previous registration is not kept
+	assert.NoError(t, saveCA(path, ""))
+	_, err = os.Stat(path)
+	assert.True(t, os.IsNotExist(err))
+	assert.NoError(t, saveCA(path, ""))
 }

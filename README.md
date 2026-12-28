@@ -39,6 +39,8 @@ And then:
 Usage of **rb-register** and default values:
 
 ```
+-ca string
+  	File to store the CA of the manager
 -cert string
   	Certificate file (default "/opt/rb/etc/chef/client.pem")
 -daemon

@@ -40,6 +40,7 @@ type APIClient struct {
 	status   string // Current status of the registrtation
 	cert     string // Client certificate
 	nodename string // Name of the node received along with the cert
+	ca       string // CA of the manager received along with the cert
 
 	config APIClientConfig
 }
@@ -205,6 +206,7 @@ func (c *APIClient) Verify(uuid string) error {
 		Status   string `json:"status"`
 		Cert     string `json:"cert"`
 		Nodename string `json:"nodename"`
+		CA       string `json:"manager_ca"`
 	}
 
 	// Build the request
@@ -259,6 +261,7 @@ func (c *APIClient) Verify(uuid string) error {
 
 	if res.Status == claimedResponse {
 		c.nodename = res.Nodename
+		c.ca = res.CA
 		c.status = res.Status
 		c.cert = res.Cert
 
@@ -286,4 +289,10 @@ func (c *APIClient) GetCertificate() string {
 // GetNodename return the certificate if the device is claimed
 func (c *APIClient) GetNodename() string {
 	return c.nodename
+}
+
+// GetCA returns the CA of the manager if the device is claimed. The managers of
+// older versions do not send it
+func (c *APIClient) GetCA() string {
+	return c.ca
 }

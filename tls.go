@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -64,4 +66,20 @@ func verifyPinned(chain []*x509.Certificate, fp [sha256.Size]byte) error {
 		return err
 	}
 	return errors.New("the certificate of the server does not match the fingerprint")
+}
+
+// saveCA stores the CA of the manager. Without a CA it deletes the one of a
+// previous registration.
+func saveCA(path, ca string) error {
+	if len(ca) == 0 {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(ca), 0644)
 }
