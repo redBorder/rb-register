@@ -33,6 +33,8 @@ type APIClientConfig struct {
 	DeviceType int           // Type of the requesting device
 	Logger     *logrus.Entry // Logger to use
 	HTTPClient *http.Client  // HTTP Client to wrap
+
+	Fingerprint string // SHA-256 of the only server certificate, or CA, to trust
 }
 
 // DatabaseConfig stores the database configuration

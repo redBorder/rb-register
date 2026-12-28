@@ -84,7 +84,14 @@ func NewAPIClient(config APIClientConfig) *APIClient {
 		return nil
 	}
 	if c.config.HTTPClient == nil {
-		if c.config.Insecure {
+		if len(c.config.Fingerprint) > 0 {
+			tlsConfig, err := pinnedTLSConfig(c.config.Fingerprint)
+			if err != nil {
+				logger.Warn(err)
+				return nil
+			}
+			c.config.HTTPClient = &http.Client{Transport: &http.Transport{TLSClientConfig: tlsConfig}}
+		} else if c.config.Insecure {
 			c.config.HTTPClient = &http.Client{Transport: &http.Transport{
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 			}}
