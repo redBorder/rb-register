@@ -39,6 +39,8 @@ And then:
 Usage of **rb-register** and default values:
 
 ```
+-ca string
+  	File to store the CA of the manager
 -cert string
   	Certificate file (default "/opt/rb/etc/chef/client.pem")
 -daemon
@@ -51,6 +53,8 @@ Usage of **rb-register** and default values:
   	Hash to use in the request (default "00000000-0000-0000-0000-000000000000")
 -log string
   	Log file (default "log")
+-fingerprint string
+  	SHA-256 fingerprint of the only server certificate, or of its CA, to trust
 -no-check-certificate
   	Dont check if the certificate is valid
 -nodename string

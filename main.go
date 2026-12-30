@@ -40,7 +40,9 @@ var (
 	sleepTime     *int        // Time between requests
 	maxRetries    *int        // Consecutive failed requests allowed before giving up
 	insecure      *bool       // If true, skip SSL verification
+	fingerprint   *string     // SHA-256 of the only server certificate, or CA, to trust
 	certFile      *string     // Path to store de certificate
+	caFile        *string     // File to store the CA of the manager
 	dbFile        *string     // File to persist the state
 	daemonFlag    *bool       // Start in daemon mode
 	pid           *string     // Path to PID file
@@ -64,7 +66,9 @@ func init() {
 	maxRetries = flag.Int("retries", 10, "Consecutive failed requests allowed before giving up")
 	deviceAlias = flag.String("type", "", "Type of the registering device")
 	insecure = flag.Bool("no-check-certificate", false, "Dont check if the certificate is valid")
+	fingerprint = flag.String("fingerprint", "", "SHA-256 fingerprint of the only server certificate, or of its CA, to trust")
 	certFile = flag.String("cert", "/opt/rb/etc/chef/client.pem", "Certificate file")
+	caFile = flag.String("ca", "", "File to store the CA of the manager")
 	dbFile = flag.String("db", "", "File to persist the state")
 	daemonFlag = flag.Bool("daemon", false, "Start in daemon mode")
 	pid = flag.String("pid", "pid", "File containing PID")
@@ -97,6 +101,12 @@ func main() {
 		logger.Fatal("Invalid device alias")
 	}
 
+	if len(*fingerprint) > 0 {
+		if _, err := parseFingerprint(*fingerprint); err != nil {
+			logger.Fatal(err)
+		}
+	}
+
 	si = sysinfo.Get()
 
 	if *daemonFlag {
@@ -121,6 +131,8 @@ func main() {
 			Memory:     si.TotalRam,
 			DeviceType: deviceType,
 			Insecure:   *insecure,
+
+			Fingerprint: *fingerprint,
 		},
 	)
 
@@ -151,6 +163,12 @@ func main() {
 			logger.Fatalf("Error saving nodename: %s", err.Error())
 		} else {
 			logger.Debugf("Nodename saved on %s", *nodenameFile)
+		}
+	}
+
+	if len(*caFile) > 0 {
+		if err := saveCA(*caFile, apiClient.GetCA()); err != nil {
+			logger.Fatalf("Error saving the CA of the manager: %s", err.Error())
 		}
 	}
 

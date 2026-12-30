@@ -40,6 +40,7 @@ type APIClient struct {
 	status   string // Current status of the registrtation
 	cert     string // Client certificate
 	nodename string // Name of the node received along with the cert
+	ca       string // CA of the manager received along with the cert
 
 	config APIClientConfig
 }
@@ -84,7 +85,14 @@ func NewAPIClient(config APIClientConfig) *APIClient {
 		return nil
 	}
 	if c.config.HTTPClient == nil {
-		if c.config.Insecure {
+		if len(c.config.Fingerprint) > 0 {
+			tlsConfig, err := pinnedTLSConfig(c.config.Fingerprint)
+			if err != nil {
+				logger.Warn(err)
+				return nil
+			}
+			c.config.HTTPClient = &http.Client{Transport: &http.Transport{TLSClientConfig: tlsConfig}}
+		} else if c.config.Insecure {
 			c.config.HTTPClient = &http.Client{Transport: &http.Transport{
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 			}}
@@ -198,6 +206,7 @@ func (c *APIClient) Verify(uuid string) error {
 		Status   string `json:"status"`
 		Cert     string `json:"cert"`
 		Nodename string `json:"nodename"`
+		CA       string `json:"manager_ca"`
 	}
 
 	// Build the request
@@ -252,6 +261,7 @@ func (c *APIClient) Verify(uuid string) error {
 
 	if res.Status == claimedResponse {
 		c.nodename = res.Nodename
+		c.ca = res.CA
 		c.status = res.Status
 		c.cert = res.Cert
 
@@ -279,4 +289,10 @@ func (c *APIClient) GetCertificate() string {
 // GetNodename return the certificate if the device is claimed
 func (c *APIClient) GetNodename() string {
 	return c.nodename
+}
+
+// GetCA returns the CA of the manager if the device is claimed. The managers of
+// older versions do not send it
+func (c *APIClient) GetCA() string {
+	return c.ca
 }

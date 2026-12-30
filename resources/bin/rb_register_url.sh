@@ -29,6 +29,8 @@ function usage(){
   	echo "    -u <url>: url to connect to"
     echo "    -c <cloud_domain>: specify the cloud domain"
   	echo "    -i: do not validate server cert (insecure)"
+  	echo "    -F <fingerprint>: rb-register only trusts the server cert, or its CA, with this SHA-256 fingerprint"
+  	echo "    -w: rb-register validates the server cert with the CAs of the system, also with -i"
   	echo "    -d: add dns entries to /etc/hosts in case it is not resolvable and the url is an ip"
     echo "    -f: add the dns entry even if it is a domain (it will try to resolv the ip address)"
   	echo "    -s: do no start services"
@@ -38,8 +40,10 @@ function usage(){
 
 # Default values
 TYPE="proxy"
+FINGERPRINT=""
+WEBCHECK=0
 
-while getopts "hu:idsft:c:" opt; do
+while getopts "hu:idsft:c:F:w" opt; do
   case $opt in
     i) INSECURE=1;;
     u) RBDOMAIN=$OPTARG;;
@@ -49,6 +53,8 @@ while getopts "hu:idsft:c:" opt; do
     f) DNSF=1;;
     s) START=0;;
     t) TYPE=$OPTARG;;
+    F) FINGERPRINT=$(echo "$OPTARG" | tr -d ':');;
+    w) WEBCHECK=1;;
   esac
 done
 
@@ -105,6 +111,17 @@ else
   done
 fi
 
+# -i is still needed for chef-client. Here only the verification of rb-register changes
+for n in /etc/sysconfig/rb-register.default /etc/sysconfig/rb-register; do
+  [ -f $n ] || continue
+  sed -i -E 's/-fingerprint [0-9a-fA-F]+ ?//' $n
+  if [ "x$FINGERPRINT" != "x" ]; then
+    sed -i -e 's/-no-check-certificate *//' -e "s/^OPTIONS=\"/OPTIONS=\"-fingerprint $FINGERPRINT /" $n
+  elif [ $WEBCHECK -eq 1 ]; then
+    sed -i 's/-no-check-certificate *//' $n
+  fi
+done
+
 #if [ $DNS -eq 1 ]; then
 RBDOMAINIP=""
 if valid_ip $RBDOMAIN; then
@@ -138,7 +155,9 @@ fi
 
 echo    "Domain to connect: https://$RBDOMAIN"
 echo -n "Verify remote certificate: "
-if [ $INSECURE -eq 1 ]; then
+if [ "x$FINGERPRINT" != "x" ]; then
+  echo "fingerprint $FINGERPRINT"
+elif [ $INSECURE -eq 1 -a $WEBCHECK -eq 0 ]; then
   echo "disabled"
 else
   echo "enabled"

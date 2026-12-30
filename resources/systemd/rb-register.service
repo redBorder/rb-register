@@ -6,7 +6,7 @@ User=root
 ExecStartPre=/bin/bash -c "if [ ! -f /etc/rb-uuid ]; then export HASH=$(cat /proc/sys/kernel/random/uuid); echo $HASH  > /etc/rb-uuid; echo HASH=\"$HASH\" >> /etc/sysconfig/rb-register; fi"
 EnvironmentFile=/etc/sysconfig/rb-register
 Environment="SLEEP=30"
-ExecStart=/usr/bin/rb_register -url "$URL" -sleep $SLEEP -type $TYPE -hash "$HASH" -script "$SCRIPT" -cert /etc/chef/client.pem -db /etc/rb-register.db -nodename /etc/chef/nodename -log /var/log/rb-register/finish.log $OPTIONS
+ExecStart=/usr/bin/rb_register -url "$URL" -sleep $SLEEP -type $TYPE -hash "$HASH" -script "$SCRIPT" -cert /etc/chef/client.pem -ca /etc/chef/trusted_certs/redborder-ca.crt -db /etc/rb-register.db -nodename /etc/chef/nodename -log /var/log/rb-register/finish.log $OPTIONS
 Restart=always
 # The finish script runs chef-client inside this unit, and chef stops this
 # service: only signal rb_register so that chef run is not killed with it.

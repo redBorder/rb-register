@@ -53,6 +53,19 @@ if [ -f /etc/chef/role-once.json.default ]; then
     exit 1 
   fi
 
+  # The verified services of a previous manager are checked again by chef
+  rm -rf /etc/redborder/manager-tls
+
+  # The registration saves the CA of the manager, unless it is an older version
+  if [ -f /etc/chef/trusted_certs/redborder-ca.crt ]; then
+    mkdir -p /root/.chef/trusted_certs
+    cp -f /etc/chef/trusted_certs/redborder-ca.crt /root/.chef/trusted_certs/redborder-ca.crt
+    for n in /etc/chef/client.rb /root/.chef/knife.rb; do
+      sed -i '/^ssl_verify_mode/d' $n
+      echo "ssl_verify_mode          :verify_peer" >> $n
+    done
+  fi
+
   if [ -f /etc/chef/nodename ]; then
     NODENAME=$(cat /etc/chef/nodename)
     [ -f /etc/chef/client.rb ] && sed -i "s|HOSTNAME|$NODENAME|" /etc/chef/client.rb
